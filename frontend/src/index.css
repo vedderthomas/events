@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    color-scheme: light;
+}
+
+html, body, #root {
+    height: 100%;
+}
+
+body {
+    background: #ffffff;
+    color: #121212;
+    font-family: "UWVWerk", Verdana, Geneva, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: "UWVWerkKop", "UWVWerk", Verdana, Geneva, sans-serif;
+}
+
+/* Default kop-kleur is donker navy, maar Tailwind text-* utilities winnen */
+h1:not([class*="text-"]),
+h2:not([class*="text-"]),
+h3:not([class*="text-"]),
+h4:not([class*="text-"]),
+h5:not([class*="text-"]),
+h6:not([class*="text-"]) {
+    color: #003282;
+}
+
+button {
+    font-family: inherit;
+}
+
+/* UWV focus ring is GEEL */
+*:focus-visible {
+    outline: 2px solid #F9B000;
+    outline-offset: 2px;
+}
+
+a {
+    color: #0078D2;
+    text-decoration: underline;
+}
+a:hover {
+    color: #003282;
+}
