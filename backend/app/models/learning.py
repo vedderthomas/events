@@ -10,8 +10,11 @@ class Learning(Base, TimestampMixin):
     __tablename__ = "learning"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    event_id: Mapped[int] = mapped_column(
-        ForeignKey("event.id", ondelete="CASCADE"), nullable=False, index=True
+    event_id: Mapped[int | None] = mapped_column(
+        ForeignKey("event.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    initiative_id: Mapped[int | None] = mapped_column(
+        ForeignKey("initiative.id", ondelete="CASCADE"), nullable=True, index=True
     )
     person_id: Mapped[int | None] = mapped_column(
         ForeignKey("person.id", ondelete="SET NULL"), nullable=True
@@ -22,5 +25,6 @@ class Learning(Base, TimestampMixin):
         DateTime, server_default=func.now(), nullable=False
     )
 
-    event: Mapped["Event"] = relationship(back_populates="learnings")  # noqa: F821
+    event: Mapped["Event | None"] = relationship(back_populates="learnings")  # noqa: F821
+    initiative: Mapped["Initiative | None"] = relationship(back_populates="learnings")  # noqa: F821
     person: Mapped["Person | None"] = relationship()  # noqa: F821

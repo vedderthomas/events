@@ -1,16 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { Field, Input, Select, Textarea } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import { useAddLearning, usePeople } from "@/lib/queries";
+import { useAddLearning, useAddInitiativeLearning, usePeople } from "@/lib/queries";
 
 interface Props {
-  eventId: number;
+  eventId?: number;
+  initiativeId?: number;
   onSuccess?: () => void;
   onCancel?: () => void;
 }
 
-export function LearningForm({ eventId, onSuccess, onCancel }: Props) {
-  const add = useAddLearning(eventId);
+export function LearningForm({ eventId, initiativeId, onSuccess, onCancel }: Props) {
+  const addEvent = useAddLearning(eventId ?? 0);
+  const addInitiative = useAddInitiativeLearning(initiativeId ?? 0);
+  const add = eventId ? addEvent : addInitiative;
   const { data: people } = usePeople();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -41,7 +44,7 @@ export function LearningForm({ eventId, onSuccess, onCancel }: Props) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Field label="In één zin: wat was de belangrijkste take-away?" required>
+      <Field label="In een zin: wat was de belangrijkste take-away?" required>
         <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -90,7 +93,7 @@ export function LearningForm({ eventId, onSuccess, onCancel }: Props) {
           </Button>
         )}
         <Button type="submit" disabled={add.isPending}>
-          {add.isPending ? "Opslaan…" : "Toevoegen"}
+          {add.isPending ? "Opslaan..." : "Toevoegen"}
         </Button>
       </div>
     </form>

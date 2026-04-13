@@ -3,8 +3,12 @@ import { api } from "./api";
 import type {
   Event,
   EventStatus,
+  Initiative,
+  InitiativeStatus,
   Learning,
   NewEvent,
+  NewInitiative,
+  NewsItem,
   Overview,
   Person,
   Track,
@@ -18,6 +22,9 @@ export const qk = {
   events: (filters?: Record<string, string | number | undefined>) =>
     ["events", filters ?? {}] as const,
   event: (id: number) => ["events", id] as const,
+  initiatives: ["initiatives"] as const,
+  initiative: (id: number) => ["initiatives", id] as const,
+  news: ["news"] as const,
 };
 
 // ---- people / tracks ----
@@ -94,6 +101,77 @@ export function useRestoreEvent() {
   });
 }
 
+// ---- initiatives ----
+export interface InitiativeFilters {
+  track_id?: number;
+  status?: InitiativeStatus;
+  deleted?: boolean;
+}
+
+export function useInitiatives(filters: InitiativeFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.track_id != null) params.set("track_id", String(filters.track_id));
+  if (filters.status) params.set("status", filters.status);
+  if (filters.deleted) params.set("deleted", "true");
+  const qs = params.toString();
+  return useQuery({
+    queryKey: [...qk.initiatives, filters],
+    queryFn: () => api.get<Initiative[]>(`/api/initiatives${qs ? `?${qs}` : ""}`),
+  });
+}
+
+export function useInitiative(id: number | null) {
+  return useQuery({
+    queryKey: qk.initiative(id ?? -1),
+    queryFn: () => api.get<Initiative>(`/api/initiatives/${id}`),
+    enabled: id != null,
+  });
+}
+
+export function useCreateInitiative() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: NewInitiative) => api.post<Initiative>("/api/initiatives", body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.initiatives });
+      qc.invalidateQueries({ queryKey: qk.overview });
+    },
+  });
+}
+
+export function useUpdateInitiative(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Partial<Initiative>) => api.patch<Initiative>(`/api/initiatives/${id}`, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.initiatives });
+    },
+  });
+}
+
+export function useDeleteInitiative() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.delete(`/api/initiatives/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.initiatives });
+    },
+  });
+}
+
+export function useAddInitiativeLearning(initiativeId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title: string; body: string; person_id?: number | null }) =>
+      api.post<Learning>(`/api/initiatives/${initiativeId}/learnings`, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.initiative(initiativeId) });
+      qc.invalidateQueries({ queryKey: qk.initiatives });
+      qc.invalidateQueries({ queryKey: qk.learnings });
+    },
+  });
+}
+
 // ---- learnings ----
 export function useLearnings(limit = 100) {
   return useQuery({
@@ -122,6 +200,7 @@ export function useDeleteLearning() {
     mutationFn: (id: number) => api.delete(`/api/learnings/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["events"] });
+      qc.invalidateQueries({ queryKey: qk.initiatives });
       qc.invalidateQueries({ queryKey: qk.learnings });
       qc.invalidateQueries({ queryKey: qk.overview });
     },
@@ -180,3 +259,23 @@ export function useMarkAttended() {
   });
 }
 
+// ---- news ----
+export function useNews(trackId?: number | null) {
+  const params = new URLSearchParams();
+  if (trackId != null) params.set("track_id", String(trackId));
+  const qs = params.toString();
+  return useQuery({
+    queryKey: [...qk.news, trackId ?? "all"],
+    queryFn: () => api.get<NewsItem[]>(`/api/news${qs ? `?${qs}` : ""}`),
+  });
+}
+
+export function useRefreshNews() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<{ fetched: number }>("/api/news/refresh"),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.news });
+    },
+  });
+}

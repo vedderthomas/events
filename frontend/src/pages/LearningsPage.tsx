@@ -6,20 +6,40 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { LearningCard } from "@/components/LearningCard";
 import { EventDetailDialog } from "@/components/EventDetailDialog";
+import { InitiativeDetailDialog } from "@/components/InitiativeDetailDialog";
 import { useLearnings, useTracks } from "@/lib/queries";
 import { cn } from "@/lib/cn";
 
+type SourceFilter = "all" | "event" | "initiative";
+
 export function LearningsPage() {
   const [trackId, setTrackId] = useState<number | null>(null);
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [source, setSource] = useState<SourceFilter>("all");
+  const [openEventId, setOpenEventId] = useState<number | null>(null);
+  const [openInitiativeId, setOpenInitiativeId] = useState<number | null>(null);
   const { data: tracks } = useTracks();
   const { data: learnings, isPending } = useLearnings(200);
 
   const filtered = useMemo(() => {
     if (!learnings) return [];
-    if (trackId == null) return learnings;
-    return learnings.filter((l) => l.event?.track?.id === trackId);
-  }, [learnings, trackId]);
+    let result = learnings;
+    if (trackId != null) {
+      result = result.filter(
+        (l) => l.event?.track?.id === trackId || l.initiative?.track?.id === trackId,
+      );
+    }
+    if (source === "event") {
+      result = result.filter((l) => l.event_id != null);
+    } else if (source === "initiative") {
+      result = result.filter((l) => l.initiative_id != null);
+    }
+    return result;
+  }, [learnings, trackId, source]);
+
+  function handleCardClick(l: { event_id?: number | null; initiative_id?: number | null }) {
+    if (l.event_id) setOpenEventId(l.event_id);
+    else if (l.initiative_id) setOpenInitiativeId(l.initiative_id);
+  }
 
   return (
     <div className="space-y-8">
@@ -38,14 +58,37 @@ export function LearningsPage() {
             Wat de Innovatie Hub heeft geleerd
           </h1>
           <p className="mt-3 text-lg text-white/90 max-w-2xl">
-            Elke take-away die het team heeft opgehaald uit conferenties, cursussen
-            en debatten — in één oogopslag te scannen, zodat jij meteen geïnspireerd raakt.
+            Elke take-away uit conferenties, cursussen, experimenten en interne projecten
+            — in een oogopslag te scannen, zodat jij meteen geinspireerd raakt.
           </p>
         </div>
       </motion.div>
 
       <Card className="p-3">
         <div className="flex items-center gap-2 flex-wrap">
+          {/* Source filter */}
+          <div className="inline-flex items-center rounded-xl bg-ink-100 p-1">
+            {([
+              { value: "all", label: "Alles" },
+              { value: "event", label: "Events" },
+              { value: "initiative", label: "Initiatieven" },
+            ] as const).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setSource(opt.value)}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                  source === opt.value
+                    ? "bg-white text-ink-900 shadow-soft"
+                    : "text-ink-500 hover:text-ink-700",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="hidden sm:block h-6 w-px bg-ink-200" />
           <button
             type="button"
             onClick={() => setTrackId(null)}
@@ -90,7 +133,7 @@ export function LearningsPage() {
         <EmptyState
           icon={<Lightbulb size={22} />}
           title="Nog geen learnings"
-          description="Open een event in de events-pagina en klik op 'Voeg learning toe' om de eerste learning te delen."
+          description="Open een event of initiatief en klik op 'Voeg learning toe' om de eerste learning te delen."
         />
       ) : (
         <motion.div
@@ -102,13 +145,14 @@ export function LearningsPage() {
               key={l.id}
               learning={l}
               size="lg"
-              onClick={() => l.event_id && setOpenId(l.event_id)}
+              onClick={() => handleCardClick(l)}
             />
           ))}
         </motion.div>
       )}
 
-      <EventDetailDialog eventId={openId} onClose={() => setOpenId(null)} />
+      <EventDetailDialog eventId={openEventId} onClose={() => setOpenEventId(null)} />
+      <InitiativeDetailDialog initiativeId={openInitiativeId} onClose={() => setOpenInitiativeId(null)} />
     </div>
   );
 }

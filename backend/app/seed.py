@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal, init_db
 from app.models import Event, EventStatus, Person, Track
+from app.models.initiative import Initiative, InitiativeStatus
 
 
 # ===== Mensen — UWV Innovatie Hub team =====
@@ -579,6 +580,41 @@ EVENTS: list[dict] = [
 ]
 
 
+# ===== Initiatieven =====
+INITIATIVES: list[dict] = [
+    {
+        "title": "Chatbot-prototype burgerportaal",
+        "description": "Experimenten met een AI-chatbot die burgers helpt bij het navigeren van UWV-diensten. We testen of een LLM (Claude) betrouwbaar genoeg is voor juridisch gevoelige informatie over uitkeringen.",
+        "track": "mensgericht-werken",
+        "status": "active",
+    },
+    {
+        "title": "Rules as Code proof-of-concept",
+        "description": "Vertalen van wetgeving (WIA-beoordeling) naar uitvoerbare regels in code. Samenwerking met ICTU en Wetsanalyse om te kijken of we regelgeving machine-interpreteerbaar kunnen maken.",
+        "track": "op-maat-dienstverlening",
+        "status": "active",
+    },
+    {
+        "title": "Proactieve dienstverlening dashboard",
+        "description": "Dashboard dat signaleert welke burgers recht hebben op aanvullende regelingen maar die nog niet aanvragen. Gebaseerd op anonieme CBS/UWV-data, geen persoonsgegevens.",
+        "track": "op-maat-dienstverlening",
+        "status": "paused",
+    },
+    {
+        "title": "Welzijnscheck-in tool",
+        "description": "Intern prototype voor een korte digitale welzijnscheck-in die teamleden wekelijks invullen. Anonieme trends worden gedeeld om werkdruk en sfeer bespreekbaar te maken.",
+        "track": "mentale-gezondheid",
+        "status": "completed",
+    },
+    {
+        "title": "CI/CD pipeline modernisering",
+        "description": "Migratie van Jenkins naar GitHub Actions + Azure Container Apps. Doel: deployments van 45 min naar 5 min, plus automated testing in elke PR.",
+        "track": "mensgericht-werken",
+        "status": "active",
+    },
+]
+
+
 # ===== Idempotent helpers =====
 
 
@@ -630,6 +666,22 @@ def _get_or_create_event(db: Session, spec: dict, tracks: dict[str, Track]) -> E
     return event
 
 
+def _get_or_create_initiative(db: Session, spec: dict, tracks: dict[str, Track]) -> Initiative:
+    existing = db.scalar(select(Initiative).where(Initiative.title == spec["title"]))
+    if existing:
+        return existing
+    track = tracks[spec["track"]]
+    i = Initiative(
+        title=spec["title"],
+        description=spec.get("description"),
+        track_id=track.id,
+        status=InitiativeStatus(spec.get("status", "active")),
+    )
+    db.add(i)
+    db.flush()
+    return i
+
+
 def seed() -> None:
     init_db()
     with SessionLocal() as db:
@@ -640,12 +692,15 @@ def seed() -> None:
 
         for spec in EVENTS:
             _get_or_create_event(db, spec, tracks)
+        for spec in INITIATIVES:
+            _get_or_create_initiative(db, spec, tracks)
         db.commit()
 
-    print("[seed] klaar — alleen geverifieerde echte events")
-    print(f"  personen:  {len(PEOPLE)}")
-    print(f"  tracks:    {len(TRACKS)}")
-    print(f"  events:    {len(EVENTS)}")
+    print("[seed] klaar — alleen geverifieerde echte events + initiatieven")
+    print(f"  personen:     {len(PEOPLE)}")
+    print(f"  tracks:       {len(TRACKS)}")
+    print(f"  events:       {len(EVENTS)}")
+    print(f"  initiatieven: {len(INITIATIVES)}")
 
 
 if __name__ == "__main__":

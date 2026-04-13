@@ -1,6 +1,7 @@
 // Mirrors backend pydantic schemas
 
 export type EventStatus = "planned" | "attended" | "cancelled";
+export type InitiativeStatus = "active" | "completed" | "paused";
 
 export interface Person {
   id: number;
@@ -20,15 +21,55 @@ export interface Track {
   keywords: string[];
 }
 
+export interface Initiative {
+  id: number;
+  title: string;
+  description?: string | null;
+  track_id?: number | null;
+  person_id?: number | null;
+  status: InitiativeStatus;
+  started_at?: string | null;
+  ended_at?: string | null;
+  person?: Person | null;
+  track?: Track | null;
+  learnings: Learning[];
+  has_learnings: boolean;
+  deleted_at?: string | null;
+}
+
+export interface NewInitiative {
+  title: string;
+  description?: string | null;
+  track_id?: number | null;
+  person_id?: number | null;
+  started_at?: string | null;
+  ended_at?: string | null;
+}
+
 export interface Learning {
   id: number;
-  event_id: number;
+  event_id?: number | null;
+  initiative_id?: number | null;
   person_id?: number | null;
   title: string;
   body: string;
   submitted_at: string;
   person?: Person | null;
-  event?: Event | null;
+  event?: { id: number; title: string; starts_at: string; location?: string | null; track?: Track | null } | null;
+  initiative?: { id: number; title: string; track?: Track | null } | null;
+}
+
+export interface NewsItem {
+  id: number;
+  title: string;
+  summary?: string | null;
+  source_url: string;
+  source_name: string;
+  image_url?: string | null;
+  published_at?: string | null;
+  track_id?: number | null;
+  track?: Track | null;
+  fetched_at: string;
 }
 
 export interface Event {

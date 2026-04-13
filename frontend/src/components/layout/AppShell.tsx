@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { Calendar, Home, Sparkles, Trash2 } from "lucide-react";
+import { Beaker, Calendar, Home, Newspaper, Sparkles, Trash2 } from "lucide-react";
 import { TrashDialog } from "@/components/TrashDialog";
 import { useDeletedEvents } from "@/lib/queries";
 import { cn } from "@/lib/cn";
@@ -48,8 +48,10 @@ export function AppShell() {
           <div className="mx-auto max-w-6xl px-6 h-12 flex items-center">
             <nav className="flex items-stretch h-full">
               <NavItem to="/" icon={<Home size={16} />} label="Overzicht" end />
-              <NavItem to="/learnings" icon={<Sparkles size={16} />} label="Learnings" />
               <NavItem to="/events" icon={<Calendar size={16} />} label="Events" />
+              <NavItem to="/initiatieven" icon={<Beaker size={16} />} label="Initiatieven" />
+              <NavItem to="/learnings" icon={<Sparkles size={16} />} label="Learnings" />
+              <NavItem to="/nieuws" icon={<Newspaper size={16} />} label="Nieuws" />
             </nav>
           </div>
         </div>

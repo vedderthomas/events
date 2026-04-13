@@ -4,19 +4,32 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.db import get_db
 from app.models import Event, Learning
+from app.models.initiative import Initiative
 from app.schemas.learning import LearningCreate, LearningOut, LearningUpdate
 
 router = APIRouter(prefix="/api", tags=["learnings"])
 
 
 @router.get("/learnings", response_model=list[LearningOut])
-def list_learnings(db: Session = Depends(get_db), limit: int = 100):
+def list_learnings(
+    db: Session = Depends(get_db),
+    limit: int = 100,
+    source: str | None = None,
+):
     stmt = (
         select(Learning)
-        .options(joinedload(Learning.person), joinedload(Learning.event))
+        .options(
+            joinedload(Learning.person),
+            joinedload(Learning.event),
+            joinedload(Learning.initiative),
+        )
         .order_by(Learning.submitted_at.desc())
         .limit(limit)
     )
+    if source == "event":
+        stmt = stmt.where(Learning.event_id.is_not(None))
+    elif source == "initiative":
+        stmt = stmt.where(Learning.initiative_id.is_not(None))
     return list(db.scalars(stmt).unique().all())
 
 

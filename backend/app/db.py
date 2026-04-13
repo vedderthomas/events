@@ -54,6 +54,16 @@ def init_db() -> None:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE event ADD COLUMN topics TEXT DEFAULT '[]'"))
 
+    # Learning: make event_id nullable and add initiative_id
+    if "learning" in inspector.get_table_names():
+        lcols = {c["name"] for c in inspector.get_columns("learning")}
+        if "initiative_id" not in lcols:
+            with engine.begin() as conn:
+                conn.execute(text(
+                    "ALTER TABLE learning ADD COLUMN initiative_id INTEGER"
+                    " REFERENCES initiative(id) ON DELETE CASCADE"
+                ))
+
         # One-time copy of legacy single-debrief fields into the new Learning table.
         if {"debrief_title", "debrief_body", "debrief_submitted_at"} <= cols:
             with engine.begin() as conn:
